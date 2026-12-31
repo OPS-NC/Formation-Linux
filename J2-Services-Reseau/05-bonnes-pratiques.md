@@ -101,4 +101,4 @@ Tout serveur exposé reçoit des essais de mots de passe en continu. Sans mot de
 
 ---
 
-Suite : [TP final](TP-final.md) · Corrigé : [jour 2](../corriges/jour-2.md#5-bonnes-pratiques)
+Suite : [TP du jour 2](TP-jour-2.md) · Corrigé : [jour 2](../corriges/jour-2.md#5-bonnes-pratiques)

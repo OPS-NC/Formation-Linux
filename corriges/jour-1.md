@@ -22,6 +22,8 @@ Les sorties sont indicatives : versions, tailles et numéros varient d'un poste 
 2. `:auto_config => false`.
 3. Deux de 1 Go pour `deb`, aucun pour `alp` (pas de clé `:disks`).
 
+La troisième machine, `roc`, servira le jour 3. `:autostart => false` explique que `vagrant up` ne l'ait pas créée.
+
 **Autopsie**
 
 | Question | `deb` | `alp` |
@@ -34,7 +36,7 @@ Les sorties sont indicatives : versions, tailles et numéros varient d'un poste 
 | `vagrant` | UID 1000, groupe `sudo` entre autres | UID 1000, groupe `wheel` entre autres |
 | `sudo -l` | Tout, sans mot de passe | Tout, sans mot de passe |
 | `eth0` | 10.0.2.15/24 en DHCP | 10.0.2.15/24 en DHCP |
-| `eth1` | Aucune adresse IPv4 | 192.168.56.20/24 |
+| `eth1` | Aucune adresse IPv4 | 192.168.56.120/24 |
 | Passerelle | 10.0.2.2 | 10.0.2.2 |
 
 **Synthèse**
@@ -135,3 +137,4 @@ Si le montage du snapshot d'un volume **XFS** échoue pour UUID en double, ajout
    ```
 
 4. `r`. Avec `x` seul, on traverse sans pouvoir lister.
+5. SGID sur le répertoire `compta`. Sticky bit sur le dossier de dépôt. SUID sur le programme, avec root pour propriétaire. Sous Debian 13, `ping` n'en a plus besoin : le noyau autorise directement cet usage.

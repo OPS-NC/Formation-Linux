@@ -11,7 +11,7 @@ vagrant up
 vagrant snapshot save deb j2-depart
 ```
 
-Ce snapshot est le point de départ du TP final. Prenez-le avant toute manipulation.
+Ce snapshot est le point de départ du TP du jour 2. Prenez-le avant toute manipulation.
 
 ## Le PID 1
 

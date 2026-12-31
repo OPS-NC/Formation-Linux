@@ -1,12 +1,14 @@
 # Le lab Vagrant
 
-Deux VM VirtualBox décrites par un seul [`Vagrantfile`](../Vagrantfile), pour 2,5 Go de RAM au total. Il n'y a aucun script de provisionnement. Les VM démarrent nues et vous posez chaque paquet et chaque réglage à la main, au moment où la séquence en a besoin.
+Trois VM VirtualBox décrites par un seul [`Vagrantfile`](../Vagrantfile). Deux au plus tournent en même temps, pour 2,5 Go de RAM. Il n'y a aucun script de provisionnement. Les VM démarrent nues et vous posez chaque paquet et chaque réglage à la main, au moment où la séquence en a besoin.
 
 ## Prérequis du poste
 
 - VirtualBox et Vagrant installés, virtualisation activée dans le BIOS
 - Processeur x86-64 (la box Alpine n'existe pas en ARM)
-- 8 Go de RAM, 15 Go de disque libre
+- Processeur compatible x86-64-v3 pour Rocky 10 : `grep -c avx2 /proc/cpuinfo` ne doit pas répondre 0
+- 8 Go de RAM, 25 Go de disque libre
+- Pour le jour 4 : Docker Engine et Docker Compose, compte membre du groupe `docker`. Sur Ubuntu 26.04 : `sudo apt install docker.io docker-buildx docker-compose-v2`, puis `sudo usermod -aG docker $USER` et une nouvelle connexion
 
 ## Les machines
 
@@ -14,8 +16,9 @@ Deux VM VirtualBox décrites par un seul [`Vagrantfile`](../Vagrantfile), pour 2
 | --- | --- | --- | --- |
 | `deb` | `bento/debian-13` | 2 vCPU, 2 Go, 2 disques de 1 Go en plus du disque système | Machine de travail |
 | `alp` | `boxomatic/alpine-3.24` | 1 vCPU, 512 Mo | Comparaison Alpine, puis cible SSH et serveur web |
+| `roc` | `bento/rockylinux-10` | 2 vCPU, 2 Go | Jour 3. Ne démarre que si on la nomme : `vagrant up roc` |
 
-Compte sur les deux VM : `vagrant`, mot de passe `vagrant`, `sudo` sans mot de passe.
+Compte sur les trois VM : `vagrant`, mot de passe `vagrant`, `sudo` sans mot de passe.
 
 ## Le réseau
 
@@ -28,7 +31,7 @@ Compte sur les deux VM : `vagrant`, mot de passe `vagrant`, `sudo` sans mot de p
           +---+---+                 +---+---+
           |  deb  |                 |  alp  |
           +---+---+                 +---+---+
-         eth1 | .10                eth1 | .20
+         eth1 | .110               eth1 | .120
               |                         |
      ---------+------------+------------+---------
               Host-only 192.168.56.0/24
@@ -36,15 +39,17 @@ Compte sur les deux VM : `vagrant`, mot de passe `vagrant`, `sudo` sans mot de p
                     votre poste (.1)
 ```
 
+`roc` se branche de la même façon, en `.130`. Ses interfaces s'appellent `enp0s3` et `enp0s8`.
+
 | Réseau | Adresses | Usage |
 | --- | --- | --- |
 | NAT | VM en 10.0.2.15, passerelle 10.0.2.2, DNS 10.0.2.3 | Accès Internet et `vagrant ssh`. Chaque VM a son propre NAT, d'où la même adresse partout |
-| Host-only | poste = .1, `deb` = .10, `alp` = .20 | Réseau des exercices |
+| Host-only | poste = .1, `deb` = .110, `alp` = .120, `roc` = .130 | Réseau des exercices |
 
-Deux règles pour les deux jours :
+Deux règles à retenir :
 
-- `eth0` est le lien de Vagrant. On la lit, on ne modifie sa configuration persistante qu'au TP final, snapshot pris.
-- `eth1` de `deb` est branchée mais sans adresse : vous la configurerez le jour 2.
+- `eth0` est le lien de Vagrant. On la lit, on ne modifie sa configuration persistante qu'au TP du jour 2, snapshot pris.
+- La deuxième interface de `deb` et celle de `roc` sont branchées mais **sans adresse** : ce n'est pas une panne, vous les configurerez les jours 2 et 3. Seule `alp` reçoit la sienne de Vagrant.
 
 ## Commandes Vagrant
 
@@ -52,7 +57,8 @@ Deux règles pour les deux jours :
 
 | Besoin | Commande |
 | --- | --- |
-| Démarrer le lab | `vagrant up` |
+| Démarrer `deb` et `alp` | `vagrant up` |
+| Démarrer `roc` (jour 3) | `vagrant up roc` |
 | État des VM | `vagrant status` |
 | Ouvrir une session | `vagrant ssh deb`, `vagrant ssh alp` |
 | Redémarrer en relisant le Vagrantfile | `vagrant reload deb` |
@@ -113,4 +119,4 @@ sudo incus launch images:alpine/3.24 alp
 sudo incus exec alp -- ash
 ```
 
-OpenRC y fonctionne, contrairement à l'image Docker `alpine` qui ne couvre que APK. `alp` porte alors l'adresse donnée par le pont Incus (`sudo incus list`), à substituer à 192.168.56.20. On y travaille en root : ni compte `vagrant`, ni `sudo`, ni Bash, ni serveur SSH au départ. Pour la séquence SSH : `apk add openssh`, puis `rc-service sshd start`.
+OpenRC y fonctionne, contrairement à l'image Docker `alpine` qui ne couvre que APK. `alp` porte alors l'adresse donnée par le pont Incus (`sudo incus list`), à substituer à 192.168.56.120. On y travaille en root : ni compte `vagrant`, ni `sudo`, ni Bash, ni serveur SSH au départ. Pour la séquence SSH : `apk add openssh`, puis `rc-service sshd start`.

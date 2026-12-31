@@ -12,7 +12,7 @@ L'équipe « projet » a besoin d'un espace de stockage partagé sur `deb`. Il d
 2. **Prendre un point de sauvegarde :** `vagrant snapshot save deb avant-tp`.
 3. **Préparer le disque :** une table GPT, une partition unique, un système de fichiers ext4 de label `data`.
 4. **Monter le volume** sur `/srv/data` et le déclarer dans `/etc/fstab` par UUID. Validez avec `sudo mount -a`, puis avec `vagrant reload deb`.
-5. **Créer les comptes :** le groupe `projet`, `alice` et `bob` qui en sont membres, `carol` qui ne l'est pas.
+5. **Créer les comptes :** le groupe `projet`, `alice` et `bob` qui en sont membres, `carol` qui ne l'est pas. Ceux de la séquence 7 conviennent.
 6. **Régler les droits :** `/srv/data` appartient à `root:projet` en mode `2770`.
 
 > Réglez les droits **une fois le volume monté**. Avant le montage, vous modifieriez le répertoire vide qui se trouve dessous.

@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Carnet de bord</title>
+<h1>Carnet de bord</h1>
+<form method="post">
+  <input name="texte" placeholder="Une note" required autofocus>
+  <button>Ajouter</button>
+</form>
+<ul>
+{% for texte, cree in notes %}
+  <li>{{ cree }} : {{ texte }}</li>
+{% else %}
+  <li>Aucune note.</li>
+{% endfor %}
+</ul>
+<p>Servi par {{ machine }}</p>
+</html>

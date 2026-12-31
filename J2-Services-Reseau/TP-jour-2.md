@@ -1,4 +1,4 @@
-# TP final · Mettre en service un serveur web et le dépanner
+# TP du jour 2 · Mettre en service un serveur web et le dépanner
 
 **Durée :** 1 h 15 · **VM :** `deb`, `alp`
 
@@ -23,14 +23,14 @@ vagrant snapshot restore deb j2-depart
 
 ### 1. Réseau local
 
-- `eth1` en `192.168.56.10/24`, de façon persistante.
+- `eth1` en `192.168.56.110/24`, de façon persistante.
 - `alp` nommée dans `/etc/hosts`.
 
 ### 2. Passerelle et DNS
 
 `eth0` porte la connexion de Vagrant : une erreur ici coupe `vagrant ssh`. Préparez donc le retour **avant** :
 
-1. Depuis le poste, vérifiez l'accès de secours : `ssh vagrant@192.168.56.10`. Si SSH signale une empreinte différente, supprimez l'ancienne avec `ssh-keygen -R 192.168.56.10`.
+1. Depuis le poste, vérifiez l'accès de secours : `ssh vagrant@192.168.56.110`. Si SSH signale une empreinte différente, supprimez l'ancienne avec `ssh-keygen -R 192.168.56.110`.
 2. `vagrant snapshot save deb avant-eth0`
 3. Faites la suite **depuis l'accès de secours**, pas depuis `vagrant ssh`.
 
@@ -92,11 +92,11 @@ Correctif  :
 | Compte d'administration | `id admin1` montre le groupe `sudo`, `sudo -l -U admin1` | /2 |
 | Connexion par clé | Depuis `alp` : `ssh admin1@deb hostname` sans le mot de passe d'`admin1` | /3 |
 | Mot de passe SSH désactivé | Depuis `alp` : `ssh -o PubkeyAuthentication=no admin1@deb` est refusé | /2 |
-| Service web actif et persistant | `systemctl is-enabled nginx`, `wget -qO- http://deb` depuis `alp`, `http://192.168.56.10` dans le navigateur du poste | /3 |
+| Service web actif et persistant | `systemctl is-enabled nginx`, `wget -qO- http://deb` depuis `alp`, `http://192.168.56.110` dans le navigateur du poste | /3 |
 | Diagnostic de la panne | Cause identifiée et service rétabli | /2 |
 | Compte rendu | Démarche lisible, commandes justifiées | /2 |
 | **Total** | | **/20** |
 
 ---
 
-Corrigé : [TP final](../corriges/tp-final.md)
+Corrigé : [TP du jour 2](../corriges/tp-jour-2.md) · Demain : [Jour 3](../J3-Rocky/01-rocky-dnf.md)

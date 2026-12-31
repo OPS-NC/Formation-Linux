@@ -41,11 +41,13 @@ sudo rc-service crond start
 
 **Lire l'existant.** `eth0` : 10.0.2.15/24, passerelle 10.0.2.2, DNS 10.0.2.3 (la valeur du DNS peut différer selon la configuration de VirtualBox).
 
-`ip route get 192.168.56.20` répond d'abord `via 10.0.2.2 dev eth0` : faute de mieux, le paquet prend la route par défaut. Une fois `eth1` configurée, il répond `dev eth1`, sans passerelle.
+`ip route get 192.168.56.120` répond d'abord `via 10.0.2.2 dev eth0` : faute de mieux, le paquet prend la route par défaut. Une fois `eth1` configurée, il répond `dev eth1`, sans passerelle.
 
 **Configuration temporaire.** La ligne apparue seule est `192.168.56.0/24 dev eth1 ... scope link` : poser une adresse avec son masque crée la route vers le réseau local.
 
-**Configuration persistante.** Sans le `flush`, `ifup` échoue si l'adresse est déjà là : `Error: ipv4: Address already assigned`.
+**Configuration persistante.** Sans le `flush`, `ifup` échoue si l'adresse est déjà là : `Error: ipv4: Address already assigned`. Sans le `ifdown --force`, il ne fait rien si l'interface a déjà été activée : `interface eth1 already configured`. Dans ce second cas, `eth1` reste sans adresse alors que la commande se termine sans erreur.
+
+Si `eth1` a son adresse mais la perd au redémarrage, il manque la ligne `auto eth1`.
 
 **Passerelle.** `ping 1.1.1.1` échoue avec `Network is unreachable`. `alp` répond, car elle est dans le réseau local. La session `vagrant ssh` survit parce qu'elle vient de 10.0.2.2, lui aussi dans un réseau directement connecté.
 
@@ -56,7 +58,7 @@ sudo rc-service crond start
 | N° | Question qui révèle la panne | Ce qu'on voit | Correctif |
 | --- | --- | --- | --- |
 | 1 | 1. Interface active ? | `ip -br link` : `eth1 DOWN` | `sudo ip link set eth1 up` |
-| 2 | 2. Bonne adresse, bon masque ? | `ip -br addr` : `192.168.56.10/32`, et `ip route get 192.168.56.20` part par `eth0` | Reposer l'adresse en /24 |
+| 2 | 2. Bonne adresse, bon masque ? | `ip -br addr` : `192.168.56.110/32`, et `ip route get 192.168.56.120` part par `eth0` | Reposer l'adresse en /24 |
 | 3 | 4. Quelle route ? | `ip route get 1.1.1.1` : `Network is unreachable` | `sudo ip route add default via 10.0.2.2` |
 | 4 | 6. Nom résolu ? | `ping 1.1.1.1` répond, `getent hosts debian.org` attend une trentaine de secondes puis échoue, `resolv.conf` contient `192.0.2.53` | Remettre `nameserver 10.0.2.3` |
 | 5 | 7 et 8. Service, port ? | `ping alp` répond, `nc -zv alp 80` : `Connection refused` | `sudo rc-service nginx start` |
@@ -103,7 +105,7 @@ kbdinteractiveauthentication no
 et la tentative sans clé :
 
 ```text
-formation@192.168.56.20: Permission denied (publickey).
+formation@192.168.56.120: Permission denied (publickey).
 ```
 
 Si le message cite encore `keyboard-interactive`, la ligne `KbdInteractiveAuthentication no` manque.

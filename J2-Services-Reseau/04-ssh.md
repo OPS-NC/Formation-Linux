@@ -19,7 +19,7 @@ Depuis le poste :
 
 ```bash
 vagrant ssh-config alp
-ssh vagrant@192.168.56.20
+ssh vagrant@192.168.56.120
 ```
 
 `vagrant ssh` est un simple `ssh` avec une clé et un port choisis par Vagrant.
@@ -31,8 +31,8 @@ Sur `deb` :
 ```bash
 ssh-keygen -t ed25519 -C "prenom@lab"
 ls -l ~/.ssh
-ssh-copy-id formation@192.168.56.20
-ssh formation@192.168.56.20
+ssh-copy-id formation@192.168.56.120
+ssh formation@192.168.56.120
 ```
 
 Choisissez une phrase de passe : elle protège la clé privée si le fichier est volé.
@@ -50,7 +50,7 @@ exit
 En cas de problème, le mode bavard dit quelles clés sont essayées et ce que le serveur accepte :
 
 ```bash
-ssh -v formation@192.168.56.20
+ssh -v formation@192.168.56.120
 ```
 
 ## Configuration du client (15 min)
@@ -59,7 +59,7 @@ ssh -v formation@192.168.56.20
 
 ```text
 Host alp
-    HostName 192.168.56.20
+    HostName 192.168.56.120
     User formation
     IdentityFile ~/.ssh/id_ed25519
 ```

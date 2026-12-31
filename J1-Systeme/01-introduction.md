@@ -41,6 +41,8 @@ Deux distributions partagent donc le même noyau mais peuvent différer sur tout
 
 Debian vise la stabilité et la couverture, avec des dizaines de milliers de paquets et un système complet. Alpine vise la légèreté, avec une bibliothèque C réduite et un seul binaire (BusyBox) pour la plupart des commandes de base. Un même nom de commande peut donc cacher deux programmes : `ls` n'est pas le même sur `deb` et sur `alp`.
 
+Une troisième distribution, Rocky Linux, arrivera le jour 3.
+
 ## Les paquets
 
 Un paquet contient des fichiers, une version et des dépendances. Le gestionnaire de paquets télécharge depuis des dépôts signés, installe les dépendances et sait tout retirer.

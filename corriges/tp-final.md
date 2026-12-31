@@ -1,146 +1,109 @@
 # Corrigé · TP final
 
-[Énoncé](../J2-Services-Reseau/TP-final.md)
+[Énoncé](../J4-Docker/TP-final.md)
 
-## 1. Réseau local
+Lecture du code : les variables sont `DB_HOST`, `DB_NAME`, `DB_USER` et `DB_PASSWORD`. Au démarrage, `app.py` crée sa table ; si la base ne répond pas, il s'arrête sur une erreur. D'où l'intérêt du contrôle de santé.
 
-`/etc/network/interfaces.d/eth1` :
+## 1. L'image
+
+`J4-Docker/carnet/Dockerfile` :
+
+```dockerfile
+FROM python:3.14-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY app.py .
+COPY templates templates
+RUN useradd --create-home appli
+USER appli
+CMD ["gunicorn", "--bind", "0.0.0.0:8000", "app:app"]
+```
+
+`COPY templates .` copierait le **contenu** du répertoire dans `/app` : Flask ne trouverait plus `templates/index.html`, et la page répondrait 500.
+
+`.dockerignore` :
 
 ```text
-auto eth1
-iface eth1 inet static
-    address 192.168.56.10/24
+.git
+.env
+__pycache__
+Dockerfile
+compose.yaml
+*.sql
 ```
+
+## 2 et 3. La pile
+
+`J4-Docker/carnet/compose.yaml` :
+
+```yaml
+services:
+  web:
+    build: .
+    ports:
+      - "127.0.0.1:8080:8000"
+    environment:
+      DB_HOST: db
+      DB_NAME: carnet
+      DB_USER: carnet
+      DB_PASSWORD: ${DB_PASSWORD}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: carnet
+      POSTGRES_USER: carnet
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - donnees:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U carnet"]
+      interval: 5s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  donnees:
+```
+
+`DB_HOST: db` : le nom du service. `localhost` désignerait le conteneur `web` lui-même.
 
 ```bash
-sudo ifup eth1
-echo "192.168.56.20  alp" | sudo tee -a /etc/hosts
-ping -c 1 alp
+echo "DB_PASSWORD=un-mot-de-passe" > .env
+chmod 600 .env
+docker compose up -d --build
+docker compose ps
+curl http://localhost:8080/sante
 ```
 
-## 2. Passerelle et DNS
-
-Depuis le poste :
-
-```bash
-ssh vagrant@192.168.56.10 hostname
-vagrant snapshot save deb avant-eth0
-ssh vagrant@192.168.56.10
-```
-
-Dans cette session :
-
-```bash
-sudo ifdown eth0
-sudo nano /etc/network/interfaces
-```
-
-La strophe `eth0` devient :
-
-```text
-allow-hotplug eth0
-iface eth0 inet static
-    address 10.0.2.15/24
-    gateway 10.0.2.2
-```
-
-Laissez les lignes qui suivent (`iface eth0 inet6 auto`, `pre-up sleep 2`) telles quelles.
-
-```bash
-sudo ifup eth0
-echo "nameserver 10.0.2.3" | sudo tee /etc/resolv.conf
-ip route
-getent hosts debian.org
-```
-
-Vérifiez depuis le poste que `vagrant ssh deb` répond encore.
-
-Si le DNS ne répond pas en 10.0.2.3, utilisez l'adresse relevée ce matin dans `/etc/resolv.conf`.
-
-## 3. Compte
-
-```bash
-sudo adduser admin1
-sudo usermod -aG sudo admin1
-id admin1
-```
-
-## 4. SSH
-
-Sur `alp` :
-
-```bash
-su - formation
-ssh-keygen -t ed25519 -C "formation@alp"
-ssh-copy-id admin1@deb
-ssh admin1@deb hostname
-```
-
-Sur `deb`, une fois la clé testée :
-
-```bash
-sudo tee /etc/ssh/sshd_config.d/10-durcissement.conf <<'EOF'
-PasswordAuthentication no
-KbdInteractiveAuthentication no
-PermitRootLogin no
-EOF
-sudo sshd -t
-sudo systemctl reload ssh
-```
-
-Sur `alp`, de nouveau :
-
-```bash
-ssh admin1@deb hostname
-ssh -o PubkeyAuthentication=no admin1@deb      # Permission denied (publickey).
-```
-
-L'accès de secours `ssh vagrant@192.168.56.10` par mot de passe est désormais fermé lui aussi. `vagrant ssh deb` continue de fonctionner, par clé.
-
-## 5. Service web
-
-```bash
-sudo apt update
-sudo apt install nginx
-systemctl is-enabled nginx
-echo "<h1>Serveur de Prénom</h1>" | sudo tee /var/www/html/index.html
-```
-
-`index.html` passe avant la page livrée, `index.nginx-debian.html`. Si les accents s'affichent mal, ajoutez `<meta charset="utf-8">` en début de page.
-
-Sur `alp` : `wget -qO- http://deb`
-
-## 6. Persistance
-
-```bash
-vagrant reload deb
-vagrant ssh deb
-ip -br addr
-ip route
-cat /etc/resolv.conf
-getent hosts debian.org
-systemctl is-active nginx ssh
-```
+> Beaucoup d'exemples trouvés en ligne montent le volume sur `/var/lib/postgresql/data`. C'était juste jusqu'à PostgreSQL 17. Depuis la version 18, l'image attend `/var/lib/postgresql`.
 
 ## Pannes possibles
 
 | Symptôme | Révélée par | Cause | Correctif |
 | --- | --- | --- | --- |
-| Connexion refusée sur le port 80, `restart` échoue | `sudo nginx -t`, `sudo journalctl -u nginx` | Ligne parasite en fin de `nginx.conf` | La retirer, `nginx -t`, `restart` |
-| Connexion refusée sur le port 80 | `systemctl status nginx`, `sudo ss -tlnp` | nginx arrêté et désactivé | `sudo systemctl enable --now nginx` |
-| Erreur 403 | `sudo tail /var/log/nginx/error.log`, `ls -l /var/www/html` | Pages illisibles pour `www-data` | `sudo chmod 644 /var/www/html/*` |
-| `alp` et le poste ne joignent plus `deb` | `ip -br addr`, `ip route get 192.168.56.20` | Masque /32 sur `eth1` | `sudo ip addr flush dev eth1`, puis reposer l'adresse en /24 |
-| Les noms ne sont plus résolus, les adresses répondent | `cat /etc/resolv.conf`, `dig debian.org` | Mauvais serveur DNS | Remettre `nameserver 10.0.2.3` |
-| Internet injoignable, `alp` joignable | `ip route` | Route par défaut supprimée | `sudo ip route add default via 10.0.2.2` |
+| Erreur 500 au bout de quelques secondes | `docker compose ps -a`, `docker compose logs web` | `db` arrêtée | `docker compose up -d` |
+| Connexion interrompue (`Connection reset by peer`) | `docker compose ps` : `8080->8001` | Mauvais port de conteneur | Remettre `8000` dans `compose.yaml`, puis `up -d` |
+| `web` redémarre en boucle | `docker compose logs web` : `password authentication failed` | `.env` modifié après la création de la base | Remettre l'ancien mot de passe, puis `up -d` |
+| Les notes ont disparu | `docker compose config`, `docker compose exec db df -h /var/lib/postgresql` | Volume monté au mauvais endroit | Remettre `/var/lib/postgresql`, puis `down` et `up -d` : les notes reviennent |
+| `web` redémarre en boucle | `docker compose logs web` : `connection to server at "127.0.0.1"` | `DB_HOST: localhost` | Remettre `db`, puis `up -d` |
 
-Réparer nginx avec `start` seul ne suffit pas pour la deuxième panne : le service resterait désactivé et la panne reviendrait au prochain démarrage.
+**Mot de passe.** `POSTGRES_PASSWORD` ne sert qu'à la première initialisation, quand le volume est vide. Le changer ensuite ne modifie pas la base, seulement ce que `web` envoie.
 
-## Exemple de compte rendu
+**Notes disparues.** Le volume `donnees` est intact, mais plus rien ne le lit. Un `docker compose down -v` lancé dans la panique les supprimerait pour de bon : observer avant de modifier.
 
-```text
-Symptôme   : http://deb répond 403 depuis alp ; ping et port 80 vont bien.
-Hypothèses : réseau et service hors de cause ; configuration ou droits des fichiers.
-Commandes  : curl -I http://deb ; tail error.log ; ls -l /var/www/html
-Cause      : index.html en 600 root:root, illisible pour www-data.
-Correctif  : chmod 644 sur les pages, vérifié par un curl en 200.
-```
+## Bilan
+
+| | Debian, jour 2 | Rocky, jour 3 | Conteneurs, jour 4 |
+| --- | --- | --- | --- |
+| Fichiers du site | `/var/www/html` | `/srv/intranet` | Dans l'image |
+| Données | Sur le disque | Sur le disque, archivées chaque nuit | Dans un volume |
+| Relance le service | systemd | systemd | Docker, `restart:` |
+| Journaux | `journalctl`, `/var/log/nginx` | idem | `docker compose logs` |
+| Ouvrir un port | Aucun pare-feu par défaut | `firewall-cmd`, `semanage port` | `ports:` |
+| Refaire ailleurs | Rejouer toutes les commandes | idem | Copier le répertoire, `docker compose up -d` |

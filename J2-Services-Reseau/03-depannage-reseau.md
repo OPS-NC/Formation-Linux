@@ -12,8 +12,8 @@ On ne passe à la suivante que si la précédente est validée.
 | --- | --- | --- |
 | 1 | L'interface est-elle active ? | `ip -br link` |
 | 2 | A-t-elle la bonne adresse et le bon masque ? | `ip -br addr` |
-| 3 | Le voisin répond-il ? | `ping -c 3 192.168.56.20`, `ip neigh` |
-| 4 | Quelle route sera prise ? | `ip route get 192.168.56.20`, `ip route get 1.1.1.1` |
+| 3 | Le voisin répond-il ? | `ping -c 3 192.168.56.120`, `ip neigh` |
+| 4 | Quelle route sera prise ? | `ip route get 192.168.56.120`, `ip route get 1.1.1.1` |
 | 5 | Où le chemin s'arrête-t-il ? | `traceroute`, `mtr` |
 | 6 | Le nom est-il résolu, et par qui ? | `getent hosts alp`, `dig debian.org` |
 | 7 | Le service écoute-t-il ? | `sudo ss -tlnp` sur `deb`, `rc-status` sur `alp` |
@@ -33,9 +33,9 @@ Déroulez les neuf questions sur le lab sain et gardez les sorties sous la main 
 ```bash
 ip -br link
 ip -br addr
-ping -c 3 192.168.56.20
+ping -c 3 192.168.56.120
 ip neigh
-ip route get 192.168.56.20
+ip route get 192.168.56.120
 ip route get 1.1.1.1
 traceroute -n 1.1.1.1
 getent hosts alp

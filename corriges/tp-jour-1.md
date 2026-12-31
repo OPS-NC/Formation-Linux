@@ -55,6 +55,8 @@ sudo usermod -aG projet bob
 getent group projet
 ```
 
+Si `projet`, `alice` ou `bob` existent depuis la séquence 7, `adduser` et `addgroup` le signalent : passez à la ligne suivante.
+
 ## 6. Droits
 
 ```bash
